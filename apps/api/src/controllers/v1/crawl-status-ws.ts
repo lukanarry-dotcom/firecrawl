@@ -3,7 +3,6 @@ import { authenticateUser } from "../auth";
 import {
   CrawlStatusParams,
   CrawlStatusResponse,
-  Document,
   ErrorResponse,
   RequestWithAuth,
 } from "./types";
@@ -16,47 +15,13 @@ import {
   getCrawlJobs,
   getDoneJobsOrdered,
 } from "../../lib/crawl-redis";
-import { getJobs, PseudoJob } from "./crawl-status";
+import { getJobs } from "../shared/crawl-job-utils";
+import type { PseudoJob } from "../shared/crawl-job-utils";
+import { send, close } from "../shared/crawl-ws-utils";
 import * as Sentry from "@sentry/node";
 import { getConcurrencyLimitedJobs } from "../../lib/concurrency-limit";
 import { scrapeQueue, NuQJobStatus } from "../../services/worker/nuq";
 import { getErrorContactMessage } from "../../lib/deployment";
-
-type ErrorMessage = {
-  type: "error";
-  error: string;
-};
-
-type CatchupMessage = {
-  type: "catchup";
-  data: CrawlStatusResponse;
-};
-
-type DocumentMessage = {
-  type: "document";
-  data: Document;
-};
-
-type DoneMessage = { type: "done" };
-
-type Message = ErrorMessage | CatchupMessage | DoneMessage | DocumentMessage;
-
-function send(ws: WebSocket, msg: Message) {
-  if (ws.readyState === 1) {
-    return new Promise((resolve, reject) => {
-      ws.send(JSON.stringify(msg), err => {
-        if (err) reject(err);
-        else resolve(null);
-      });
-    });
-  }
-}
-
-function close(ws: WebSocket, code: number, msg: Message) {
-  if (ws.readyState <= 1) {
-    ws.close(code, JSON.stringify(msg));
-  }
-}
 
 async function crawlStatusWS(
   ws: WebSocket,

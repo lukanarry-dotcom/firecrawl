@@ -9,7 +9,7 @@ import { supabaseGetScrapesByRequestId } from "../../../src/lib/supabase-jobs";
 import * as Sentry from "@sentry/node";
 import { configDotenv } from "dotenv";
 import { toLegacyDocument } from "../v1/types";
-import type { DBScrape, PseudoJob } from "../v1/crawl-status";
+import type { DBScrape, PseudoJob } from "../shared/crawl-job-utils";
 import { getJobFromGCS } from "../../lib/gcs-jobs";
 import { scrapeQueue, NuQJob } from "../../services/worker/nuq";
 import { includesFormat } from "../../lib/format-utils";

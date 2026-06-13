@@ -1,5 +1,5 @@
 import { supabaseGetScrapeByIdOnlyData } from "../../lib/supabase-jobs";
-import { getJob } from "./crawl-status";
+import { getJob } from "../shared/crawl-job-utils";
 import { logger as _logger } from "../../lib/logger";
 import { getScrapeZDR } from "../../lib/zdr-helpers";
 
