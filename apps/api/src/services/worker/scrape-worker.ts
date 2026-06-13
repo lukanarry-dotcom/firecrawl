@@ -1357,7 +1357,9 @@ async function processJobWithTracing(job: NuQJob<ScrapeJobData>, logger: any) {
                 logger.debug("Job succeeded -- putting result in Redis");
                 return result.document;
               }
-            } catch (e) {}
+            } catch (e) {
+              logger.error("Failed to return job result", { error: e, jobId: job.id });
+            }
           } else {
             throw (result as any).error;
           }

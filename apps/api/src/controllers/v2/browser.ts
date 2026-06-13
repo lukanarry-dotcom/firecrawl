@@ -362,7 +362,9 @@ export async function browserCreateController(
     await browserServiceRequest(
       "DELETE",
       `/browsers/${svcResponse.sessionId}`,
-    ).catch(() => {});
+    ).catch((cleanupErr) => {
+      logger.warn("Failed to clean up browser session after persist failure", { error: cleanupErr, sessionId: svcResponse.sessionId });
+    });
     return res.status(500).json({
       success: false,
       error: "Failed to persist browser session.",
@@ -370,12 +372,16 @@ export async function browserCreateController(
   }
 
   // Invalidate cached count so next check reflects the new session
-  invalidateActiveBrowserSessionCount(req.auth.team_id).catch(() => {});
+  invalidateActiveBrowserSessionCount(req.auth.team_id).catch((error) => {
+    logger.warn("Failed to invalidate active browser session count", { error, teamId: req.auth.team_id });
+  });
 
   // Register in the shared concurrency limiter so this session counts
   // against the team's concurrent job limit while it's active.
   pushConcurrencyLimitActiveJob(req.auth.team_id, sessionId, ttl * 1000).catch(
-    () => {},
+    (error) => {
+      logger.warn("Failed to push concurrency limit active job", { error, teamId: req.auth.team_id, sessionId });
+    },
   );
 
   logger.info("Browser session created", {
@@ -446,7 +452,9 @@ export async function browserExecuteController(
   }
 
   // Update activity timestamp (fire-and-forget)
-  updateBrowserSessionActivity(id).catch(() => {});
+  updateBrowserSessionActivity(id).catch((error) => {
+    logger.warn("Failed to update browser session activity", { error, sessionId: id });
+  });
 
   logger.info("Executing code in browser session", { language, timeout });
 
@@ -553,7 +561,9 @@ export async function browserDeleteController(
   const claimed = await claimBrowserSessionDestroyed(session.id);
 
   // Invalidate cached count so next check reflects the destroyed session
-  invalidateActiveBrowserSessionCount(session.team_id).catch(() => {});
+  invalidateActiveBrowserSessionCount(session.team_id).catch((error) => {
+    logger.warn("Failed to invalidate active browser session count", { error, teamId: session.team_id, sessionId: session.id });
+  });
   removeConcurrencyLimitActiveJob(session.team_id, session.id).catch(error => {
     logger.error(
       "Failed to remove concurrency limiter entry for browser session",
@@ -587,7 +597,9 @@ export async function browserDeleteController(
     : BROWSER_CREDITS_PER_HOUR;
   const creditsBilled = calculateBrowserSessionCredits(durationMs, rate);
 
-  clearBrowserSessionPromptFlag(session.id).catch(() => {});
+  clearBrowserSessionPromptFlag(session.id).catch((error) => {
+    logger.warn("Failed to clear browser session prompt flag", { error, sessionId: session.id });
+  });
 
   updateBrowserSessionCreditsUsed(session.id, creditsBilled).catch(error => {
     logger.error("Failed to update credits_used on browser session", {
@@ -700,7 +712,9 @@ export async function browserWebhookDestroyedController(
 
   const claimed = await claimBrowserSessionDestroyed(session.id);
 
-  invalidateActiveBrowserSessionCount(session.team_id).catch(() => {});
+  invalidateActiveBrowserSessionCount(session.team_id).catch((error) => {
+    logger.warn("Failed to invalidate active browser session count via webhook", { error, teamId: session.team_id, sessionId: session.id });
+  });
   removeConcurrencyLimitActiveJob(session.team_id, session.id).catch(error => {
     logger.error(
       "Failed to remove concurrency limiter entry for browser session via webhook",
@@ -728,7 +742,9 @@ export async function browserWebhookDestroyedController(
     : BROWSER_CREDITS_PER_HOUR;
   const creditsBilled = calculateBrowserSessionCredits(durationMs, rate);
 
-  clearBrowserSessionPromptFlag(session.id).catch(() => {});
+  clearBrowserSessionPromptFlag(session.id).catch((error) => {
+    logger.warn("Failed to clear browser session prompt flag via webhook", { error, sessionId: session.id });
+  });
 
   updateBrowserSessionCreditsUsed(session.id, creditsBilled).catch(error => {
     logger.error(

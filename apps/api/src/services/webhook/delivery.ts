@@ -95,7 +95,9 @@ export class WebhookSender {
       return { attempted: true, ...(await delivery) };
     }
 
-    delivery.catch(() => {});
+    delivery.catch((error) => {
+      logger.warn("Fire-and-forget webhook delivery failed", { error, event, jobId: this.context.jobId });
+    });
     return {
       attempted: true,
       delivered: false,
