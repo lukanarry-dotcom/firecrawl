@@ -61,16 +61,49 @@ const app = ws.app;
 
 global.isProduction = config.IS_PRODUCTION;
 
+if (config.POSTGRES_PASSWORD === "postgres") {
+  logger.warn(
+    "POSTGRES_PASSWORD is set to the insecure default. Set a strong password via the POSTGRES_PASSWORD environment variable.",
+  );
+}
+
+if (!config.BULL_AUTH_KEY) {
+  logger.warn(
+    "BULL_AUTH_KEY is not set. Admin endpoints will be accessible without authentication. Set BULL_AUTH_KEY to a strong random value.",
+  );
+}
+
 setSentryServiceTag("api");
 
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json({ limit: "10mb" }));
 
-app.use(cors()); // Add this line to enable CORS
+app.use(
+  cors({
+    origin: config.IS_PRODUCTION
+      ? [
+          "https://firecrawl.dev",
+          "https://www.firecrawl.dev",
+          "https://docs.firecrawl.dev",
+        ]
+      : true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-idempotency-key", "x-request-id"],
+    credentials: true,
+    maxAge: 600,
+  }),
+);
 
 app.use(responseTime());
 
 app.disable("x-powered-by");
+
+app.use((_, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  next();
+});
 
 if (config.EXPRESS_TRUST_PROXY) {
   app.set("trust proxy", config.EXPRESS_TRUST_PROXY);
@@ -98,9 +131,11 @@ app.get("/", (_, res) => {
   });
 });
 
-app.get("/e2e-test", (_, res) => {
-  res.status(200).send("OK");
-});
+if (!config.IS_PRODUCTION) {
+  app.get("/e2e-test", (_, res) => {
+    res.status(200).send("OK");
+  });
+}
 
 // register router
 app.use(v0Router);
@@ -163,9 +198,11 @@ if (require.main === module) {
   });
 }
 
-app.get("/is-production", (req, res) => {
-  res.send({ isProduction: global.isProduction });
-});
+if (!config.IS_PRODUCTION) {
+  app.get("/is-production", (req, res) => {
+    res.send({ isProduction: global.isProduction });
+  });
+}
 
 app.use(
   (
