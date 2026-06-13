@@ -4,7 +4,6 @@ import { RequestWithAuth } from "./types";
 import {
   getExtract,
   getExtractExpiry,
-  getExtractResult,
 } from "../../lib/extract/extract-redis";
 import {
   supabaseGetAgentByIdDirect,
@@ -13,22 +12,7 @@ import {
 } from "../../lib/supabase-jobs";
 import { logger as _logger } from "../../lib/logger";
 import { getJobFromGCS } from "../../lib/gcs-jobs";
-
-async function getExtractData(id: string): Promise<any> {
-  // Try GCS first if configured
-  if (config.GCS_BUCKET_NAME) {
-    const gcsData = await getJobFromGCS(id);
-    if (gcsData) {
-      return Array.isArray(gcsData) ? gcsData[0] : gcsData;
-    }
-  }
-  // Fallback to Redis
-  const redisData = await getExtractResult(id);
-  if (redisData) {
-    return Array.isArray(redisData) ? redisData[0] : redisData;
-  }
-  return [];
-}
+import { getExtractData } from "../shared/extract-data";
 
 export async function extractStatusController(
   req: RequestWithAuth<{ jobId: string }, any, any>,
