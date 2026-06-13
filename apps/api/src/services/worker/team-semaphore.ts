@@ -220,7 +220,9 @@ async function withSemaphore<T>(
     hb.stop();
     endTimer();
 
-    await release(teamId, holderId).catch(() => {});
+    await release(teamId, holderId).catch((error) => {
+      _logger.warn("Failed to release semaphore", { error, teamId, jobId: holderId });
+    });
   }
 }
 

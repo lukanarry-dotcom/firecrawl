@@ -206,7 +206,12 @@ export async function smartScrape({
         if (json.error === "Cost limit exceeded") {
           throw new CostLimitExceededError();
         }
-      } catch (e) {}
+      } catch (e) {
+        if (e instanceof CostLimitExceededError) {
+          throw e;
+        }
+        logger.warn("Failed to parse smart scrape failure response", { error: e });
+      }
     }
 
     // Safely extract error information without circular references

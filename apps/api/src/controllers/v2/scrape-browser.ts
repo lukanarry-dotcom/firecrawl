@@ -217,7 +217,9 @@ export async function scrapeInteractController(
       .json({ success: false, error: "Browser session has been destroyed." });
   }
 
-  updateBrowserSessionActivity(session.id).catch(() => {});
+  updateBrowserSessionActivity(session.id).catch((error) => {
+    logger.warn("Failed to update browser session activity", { error, sessionId: session.id });
+  });
 
   // --- Execute: prompt-based agent loop OR direct code ---
   //
@@ -256,7 +258,9 @@ export async function scrapeInteractController(
   if (prompt && !rawCode) {
     logger.info("Starting agent loop from prompt", { prompt, timeout });
 
-    markBrowserSessionUsedPrompt(session.id).catch(() => {});
+    markBrowserSessionUsedPrompt(session.id).catch((error) => {
+      logger.warn("Failed to mark browser session used prompt", { error, sessionId: session.id });
+    });
 
     try {
       execResult = await executePromptViaBrowserAgent(
@@ -401,7 +405,9 @@ export async function scrapeStopInteractiveBrowserController(
 
   const claimed = await claimBrowserSessionDestroyed(session.id);
 
-  invalidateActiveBrowserSessionCount(session.team_id).catch(() => {});
+  invalidateActiveBrowserSessionCount(session.team_id).catch((error) => {
+    logger.warn("Failed to invalidate active browser session count", { error, teamId: session.team_id, sessionId: session.id });
+  });
   removeConcurrencyLimitActiveJob(session.team_id, session.id).catch(error => {
     logger.error(
       "Failed to remove concurrency limiter entry for browser session",
@@ -432,7 +438,9 @@ export async function scrapeStopInteractiveBrowserController(
     : BROWSER_CREDITS_PER_HOUR;
   const creditsBilled = calculateBrowserSessionCredits(durationMs, rate);
 
-  clearBrowserSessionPromptFlag(session.id).catch(() => {});
+  clearBrowserSessionPromptFlag(session.id).catch((error) => {
+    logger.warn("Failed to clear browser session prompt flag", { error, sessionId: session.id });
+  });
 
   updateBrowserSessionCreditsUsed(session.id, creditsBilled).catch(error => {
     logger.error("Failed to update credits_used on browser session", {
@@ -654,7 +662,9 @@ async function createSessionForScrape(
         timeout: 10,
         origin: "tab_sync",
       },
-    ).catch(() => {});
+    ).catch((error) => {
+      logger.warn("Failed to sync tabs after replay", { error, sessionId: svcResponse.sessionId });
+    });
 
     // Sync agent-browser to the correct page
     const syncResult = await browserServiceRequest<BrowserServiceExecResponse>(
@@ -692,7 +702,9 @@ async function createSessionForScrape(
     await browserServiceRequest(
       "DELETE",
       `/browsers/${svcResponse.sessionId}`,
-    ).catch(() => {});
+    ).catch((cleanupErr) => {
+      logger.warn("Failed to clean up browser session after init failure", { error: cleanupErr, sessionId: svcResponse.sessionId });
+    });
     return {
       status: 409,
       body: {
@@ -734,7 +746,9 @@ async function createSessionForScrape(
       credits_used: null,
     });
 
-    invalidateActiveBrowserSessionCount(req.auth.team_id).catch(() => {});
+    invalidateActiveBrowserSessionCount(req.auth.team_id).catch((error) => {
+      logger.warn("Failed to invalidate active browser session count", { error, teamId: req.auth.team_id });
+    });
 
     // Register in the shared concurrency limiter so this session counts
     // against the team's concurrent job limit while it's active.
@@ -742,7 +756,9 @@ async function createSessionForScrape(
       req.auth.team_id,
       sessionId,
       ttl * 1000,
-    ).catch(() => {});
+    ).catch((error) => {
+      logger.warn("Failed to push concurrency limit active job", { error, teamId: req.auth.team_id, sessionId });
+    });
 
     return { session };
   } catch (err) {
@@ -752,7 +768,9 @@ async function createSessionForScrape(
     await browserServiceRequest(
       "DELETE",
       `/browsers/${svcResponse.sessionId}`,
-    ).catch(() => {});
+    ).catch((cleanupErr) => {
+      logger.warn("Failed to clean up browser session after persist failure", { error: cleanupErr, sessionId: svcResponse.sessionId });
+    });
     return {
       status: 500,
       body: { success: false, error: "Failed to persist browser session." },

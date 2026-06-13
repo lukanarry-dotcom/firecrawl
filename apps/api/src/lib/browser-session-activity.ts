@@ -27,7 +27,9 @@ export function enqueueBrowserSessionActivity(
     created_at: new Date().toISOString(),
   };
 
-  redisEvictConnection.rpush(QUEUE_KEY, JSON.stringify(row)).catch(() => {});
+  redisEvictConnection.rpush(QUEUE_KEY, JSON.stringify(row)).catch((error) => {
+    logger.warn("Failed to enqueue browser session activity", { error, sessionId: event.session_id });
+  });
 }
 
 export async function processBrowserSessionActivityJobs() {
