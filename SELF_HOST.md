@@ -88,7 +88,8 @@ USE_DB_AUTHENTICATION=false
 # Use if you've set up authentication and want to test with a real API key
 # TEST_API_KEY=
 
-# This key lets you access the queue admin panel. Change this if your deployment is publicly accessible.
+# IMPORTANT: This key guards ALL /admin/* endpoints (queue dashboard, metrics, cache management, etc.).
+# Generate a strong random value: openssl rand -hex 32
 BULL_AUTH_KEY=CHANGEME
 
 # This is now autoconfigured by the docker-compose.yaml. You shouldn't need to set it.

@@ -84,16 +84,16 @@ adminRouter.post(
 );
 
 adminRouter.post(
-  `/admin/integration/create-user`,
+  `/admin/${config.BULL_AUTH_KEY}/integration/create-user`,
   wrap(handleIntegrationAdminCreateUserProxy),
 );
 
 adminRouter.post(
-  `/admin/integration/validate-api-key`,
+  `/admin/${config.BULL_AUTH_KEY}/integration/validate-api-key`,
   wrap(handleIntegrationAdminValidateProxy),
 );
 
 adminRouter.post(
-  `/admin/integration/rotate-api-key`,
+  `/admin/${config.BULL_AUTH_KEY}/integration/rotate-api-key`,
   wrap(handleIntegrationAdminRotateProxy),
 );
